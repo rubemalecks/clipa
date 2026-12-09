@@ -20,7 +20,7 @@
 | 🖥️ **Dois ou mais monitores, sem perguntar** | Print Screen congela todas as telas ao mesmo tempo. Selecione em qualquer uma, ou atravessando duas, sem escolher monitor. Funciona com monitores à esquerda/acima do principal e trabalha em pixels físicos de cada monitor, pensado para escalas diferentes (125%, 150%). |
 | 🔢 **Numeração de passos** | Clique e o Clipa coloca 1, 2, 3... em sequência. Ideal para tutoriais, chamados de suporte e manuais. |
 | ✏️ **Editor rápido na própria seleção** | Lápis, linha, seta, retângulo, elipse, marcador, texto, cores e espessura (roda do mouse), com desfazer/refazer. |
-| 🔤 **Copia o texto da imagem** | Selecione uma área com texto e clique em "Copiar texto" (Ctrl+T): o Clipa lê o texto com o OCR do próprio Windows, offline, e copia. Tabelas viram colunas separadas por TAB, prontas para colar no Excel. |
+| 🔤 **Copia o texto da imagem** | Selecione uma área com texto e clique em "Copiar texto" (Ctrl+T): o Clipa lê o texto com o OCR do próprio Windows, offline, confere as palavras no dicionário (português e inglês) e corrige trocas típicas de letra, e copia. Tabelas viram colunas separadas por TAB, prontas para colar no Excel. |
 | ⌨️ **Assume a tecla Print Screen** | Na instalação, uma opção faz o Print Screen abrir o Clipa no lugar da Ferramenta de Captura do Windows ou de outro capturador (Lightshot, Greenshot, ShareX...). Ao desinstalar, tudo volta como estava. |
 | 🕶️ **Ocultar de verdade** | O retângulo de ocultar é sólido, não desfoque: o dado escondido não pode ser recuperado da imagem. |
 | 🎬 **Grava a tela também** | Shift+Print Screen grava uma área sem congelar a tela. MP4 (H.264 + AAC) que abre em qualquer player e vai direto para o WhatsApp ou YouTube. |
@@ -28,7 +28,8 @@
 | 👻 **A moldura não aparece no vídeo** | A moldura vermelha e a barra de controle ficam visíveis para você, mas o Windows as exclui da gravação. |
 | 🤫 **Silencioso** | Copiar e salvar não abrem janelas nem notificações. Inicia com o Windows só como um ícone na bandeja. |
 | 🪶 **Leve** | Cerca de 300 KB. Não instala runtime: usa o .NET Framework e os codificadores que já vêm no Windows. Não pede administrador. |
-| 🔒 **Privado** | Sem conta, sem internet, sem telemetria. Nada é enviado para lugar nenhum. Código aberto (MIT). |
+| 🔒 **Privado** | Sem conta e sem telemetria. Nada é enviado para lugar nenhum; a internet só é usada quando você mesmo clica em "Procurar atualizações". Código aberto (MIT). |
+| 🔄 **Atualiza sozinho, quando você pede** | Bandeja → Procurar atualizações: baixa a versão nova do GitHub, confere o SHA-256 e instala sem perguntas, mantendo suas configurações. |
 
 ## O que ele faz
 
@@ -65,6 +66,10 @@
    - **Abrir o Clipa ao concluir**.
 
 O instalador não é assinado digitalmente; o Windows SmartScreen pode mostrar "O Windows protegeu o computador". Clique em **Mais informações → Executar assim mesmo**. A soma SHA-256 de cada arquivo está em `SHA256SUMS.txt`, na [página de versões](https://github.com/rubemalecks/clipa/releases/latest).
+
+### Atualizar
+
+Bandeja → **Procurar atualizações...** (ou o link na janela Sobre). Se houver versão nova, clique em **Baixar e instalar**: o Clipa baixa o instalador do GitHub, confere o SHA-256 publicado junto e, se bater, instala em silêncio na mesma pasta e abre de novo. Configurações, inicialização com o Windows e a opção do Print Screen são mantidas. O Clipa não procura atualizações sozinho.
 
 Prefere sem instalar? Baixe o [Clipa-portable.zip](https://github.com/rubemalecks/clipa/releases/latest/download/Clipa-portable.zip) e execute o `Clipa.exe`.
 
@@ -160,3 +165,5 @@ Estrutura:
 ## Licença
 
 [MIT](LICENSE) © RBTech Soluções.
+
+A lista de palavras em inglês usada para corrigir o OCR (`src/Clipa.Windows/Ocr/Data/en-words.txt.gz`) vem da ENABLE word list, de domínio público.

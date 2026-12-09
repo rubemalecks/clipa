@@ -64,7 +64,7 @@ $winrt = @("/reference:$(Join-Path $fw 'System.Runtime.dll')", "/reference:$(Joi
          @('Foundation', 'Globalization', 'Graphics', 'Media', 'Security', 'Storage') | ForEach-Object { if ($_ -like '/reference:*') { $_ } else { "/reference:$(Join-Path $winmd "Windows.$_.winmd")" } }
 & $csc @common /target:winexe /unsafe+ "/win32manifest:$manifest" @iconArg `
     /reference:System.Drawing.dll /reference:System.Windows.Forms.dll /reference:System.Runtime.Serialization.dll /reference:System.Xml.dll `
-    @winrt `
+    @winrt "/resource:$(Join-Path $root 'src\Clipa.Windows\Ocr\Data\en-words.txt.gz'),Clipa.Ocr.en-words.txt.gz" `
     "/out:$appExe" @core @windows @app
 if ($LASTEXITCODE -ne 0) { throw "Falha ao compilar o aplicativo (código $LASTEXITCODE)." }
 

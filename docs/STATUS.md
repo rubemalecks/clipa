@@ -1,6 +1,6 @@
 # Status
 
-**Versão:** 0.4.0 (2026-12-08): OCR (D014) e opção de assumir o Print Screen no instalador (D015)
+**Versão:** 0.5.0 (2026-12-08): atualização pelo próprio programa e OCR com dicionário (D016); 0.4.0 trouxe OCR (D014) e a opção de assumir o Print Screen (D015)
 
 ## Concluído
 

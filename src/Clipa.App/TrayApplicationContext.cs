@@ -131,6 +131,7 @@ namespace Clipa.App
             menu.Items.Add("Abrir pasta de vídeos", null, delegate { OpenVideos(); });
             menu.Items.Add("Configurações...", null, delegate { ShowSettings(); });
             menu.Items.Add(diag);
+            menu.Items.Add("Procurar atualizações...", null, delegate { UpdateForm.ShowSingle(_icon.Icon); });
             menu.Items.Add("Sobre", null, delegate { ShowAbout(); });
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add("Sair", null, delegate { ExitThread(); });

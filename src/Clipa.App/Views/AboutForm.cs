@@ -37,15 +37,15 @@ namespace Clipa.App.Views
             text.Controls.Add(new Label { Text = AppInfo.Company, AutoSize = true });
             text.Controls.Add(new Label
             {
-                Text = "Captura e gravação de tela leve e offline para múltiplos monitores.\nSem conta, sem rede, sem telemetria. Código aberto.",
+                Text = "Captura e gravação de tela leve e offline para múltiplos monitores.\nSem conta, sem telemetria. Só usa a internet quando você procura atualizações. Código aberto.",
                 AutoSize = true,
                 Margin = new Padding(3, 10, 3, 10)
             });
             var link = new LinkLabel { Text = AppInfo.RepositoryUrl, AutoSize = true };
             link.LinkClicked += delegate { OpenUrl(AppInfo.RepositoryUrl); };
             text.Controls.Add(link);
-            var releases = new LinkLabel { Text = "Baixar a versão mais recente", AutoSize = true };
-            releases.LinkClicked += delegate { OpenUrl(AppInfo.RepositoryUrl + "/releases/latest"); };
+            var releases = new LinkLabel { Text = "Procurar atualizações", AutoSize = true };
+            releases.LinkClicked += delegate { UpdateForm.ShowSingle(Icon); };
             text.Controls.Add(releases);
 
             var ok = new Button { Text = "OK", DialogResult = DialogResult.OK, AutoSize = true, Anchor = AnchorStyles.Right, Margin = new Padding(3, 14, 3, 3) };

@@ -87,6 +87,36 @@ namespace Clipa.App
                 return RunEncodeTest(encTest, GetOption(args, "--fps") == "60" ? 60 : 30);
             }
 
+            string updTest = GetOption(args, "--update-test");
+            if (updTest != null)
+            {
+                // Verifica e (com --download) baixa e confere o instalador, sem instalar.
+                var log = new StringBuilder();
+                try
+                {
+                    Clipa.App.Services.UpdateInfo u = Clipa.App.Services.UpdateService.Check();
+                    log.AppendFormat("atual={0} publicada={1} nova={2} setup={3}\r\n", AppInfo.Version, u.Tag, u.IsNewer, u.SetupUrl);
+                    if (HasFlag(args, "--download"))
+                    {
+                        if (GetOption(args, "--force-sums") != null) u.SumsUrl = GetOption(args, "--force-sums");
+                        log.AppendLine("baixado=" + Clipa.App.Services.UpdateService.Download(u, null));
+                    }
+                }
+                catch (Exception ex)
+                {
+                    log.AppendLine("FALHA: " + ex.Message);
+                }
+                File.WriteAllText(updTest, log.ToString(), Encoding.UTF8);
+                return 0;
+            }
+
+            string ocrFix = GetOption(args, "--ocr-fix");
+            if (ocrFix != null)
+            {
+                File.WriteAllText(GetOption(args, "--ocr-out"), Clipa.Windows.Ocr.OcrService.FixText(File.ReadAllText(ocrFix, Encoding.UTF8)), Encoding.UTF8);
+                return 0;
+            }
+
             string ocrTest = GetOption(args, "--ocr-test");
             if (ocrTest != null)
             {
@@ -115,6 +145,9 @@ namespace Clipa.App
 
             string uiTest = GetOption(args, "--selftest-recording-ui");
             if (uiTest != null) return RunRecordingUiSelfTest(uiTest);
+
+            string qTest = GetOption(args, "--selftest-quality");
+            if (qTest != null) return RunQualitySelfTest(qTest);
 
             string selfTest = GetOption(args, "--selftest-overlay");
             if (selfTest != null) return RunOverlaySelfTest(selfTest);
@@ -207,6 +240,54 @@ namespace Clipa.App
         /// Abre os overlays reais por ~1,5 s, aplica uma seleção que cruza monitores com anotações,
         /// grava o recorte em PASTA e cancela a sessão. Resultado em PASTA\selftest.txt.
         /// </summary>
+        /// <summary>Compara pixel a pixel: captura → recorte → arquivo PNG → área de transferência (DIB e PNG).</summary>
+        private static int RunQualitySelfTest(string outFile)
+        {
+            var report = new StringBuilder();
+            var display = new DisplayService();
+            DesktopTopology topology = display.GetTopology();
+            using (CapturedFrame frame = new GdiCaptureService().Capture(topology, CaptureMode.VirtualDesktop, true))
+            {
+                var session = new Overlay.OverlaySession(frame);
+                DisplayMonitor m = topology.Monitors[topology.Monitors.Count - 1];
+                PixelRect sel = PixelRect.FromLTRB(m.Bounds.Left + 101, m.Bounds.Top + 77, m.Bounds.Left + 801, m.Bounds.Top + 577);
+                PixelRect src = topology.GlobalToBitmap(sel);
+                using (Bitmap crop = session.SelfTestCrop(sel))
+                {
+                    report.AppendLine("recorte: " + Diff(frame.Image, src, crop));
+                    string png = Path.Combine(Path.GetTempPath(), "clipa-quality.png");
+                    Services.ImageExport.SaveToFile(crop, png);
+                    using (var back = new Bitmap(png)) report.AppendLine("arquivo PNG: " + Diff(frame.Image, src, back));
+                    File.Delete(png);
+                    string err = Services.ImageExport.TrySetClipboard(crop);
+                    if (err != null) report.AppendLine("clipboard: " + err);
+                    IDataObject d = Clipboard.GetDataObject();
+                    report.AppendLine("formatos no clipboard: " + string.Join(", ", d.GetFormats()));
+                    using (Image dib = Clipboard.GetImage()) report.AppendLine("clipboard bitmap: " + Diff(frame.Image, src, (Bitmap)dib));
+                    var ms = d.GetData("PNG") as Stream;
+                    if (ms != null) using (var b = new Bitmap(ms)) report.AppendLine("clipboard PNG: " + Diff(frame.Image, src, b));
+                }
+            }
+            File.WriteAllText(outFile, report.ToString(), Encoding.UTF8);
+            return 0;
+        }
+
+        private static string Diff(Bitmap frame, PixelRect src, Bitmap img)
+        {
+            if (img == null) return "ausente";
+            if (img.Width != src.Width || img.Height != src.Height) return string.Format("tamanho {0}x{1} ≠ {2}x{3}", img.Width, img.Height, src.Width, src.Height);
+            int diff = 0, maxd = 0;
+            for (int y = 0; y < img.Height; y++)
+                for (int x = 0; x < img.Width; x++)
+                {
+                    Color a = frame.GetPixel(src.Left + x, src.Top + y), b = img.GetPixel(x, y);
+                    int d = Math.Max(Math.Abs(a.R - b.R), Math.Max(Math.Abs(a.G - b.G), Math.Abs(a.B - b.B)));
+                    if (d > 0) diff++;
+                    if (d > maxd) maxd = d;
+                }
+            return string.Format("{0}x{1}, {2} pixel(s) diferentes, diferença máxima {3}, formato {4}, dpi {5}", img.Width, img.Height, diff, maxd, img.PixelFormat, img.HorizontalResolution);
+        }
+
         private static int RunOverlaySelfTest(string folder)
         {
             Directory.CreateDirectory(folder);

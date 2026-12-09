@@ -727,6 +727,14 @@ namespace Clipa.App.Overlay
             return RenderCrop(true);
         }
 
+        /// <summary>Somente testes de qualidade: recorte sem anotações de uma seleção.</summary>
+        internal Bitmap SelfTestCrop(PixelRect selection)
+        {
+            _selection = selection;
+            _hasSelection = true;
+            return RenderCrop(false);
+        }
+
         private Bitmap RenderCrop(bool withAnnotations)
         {
             PixelRect sel = _selection;
