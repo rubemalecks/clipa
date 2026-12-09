@@ -96,6 +96,7 @@ namespace Clipa.App
                 {
                     Clipa.App.Services.UpdateInfo u = Clipa.App.Services.UpdateService.Check();
                     log.AppendFormat("atual={0} publicada={1} nova={2} setup={3}\r\n", AppInfo.Version, u.Tag, u.IsNewer, u.SetupUrl);
+                    log.AppendLine("--- notas ---\r\n" + Views.UpdateForm.Notes(u) + "\r\n---");
                     if (HasFlag(args, "--download"))
                     {
                         if (GetOption(args, "--force-sums") != null) u.SumsUrl = GetOption(args, "--force-sums");

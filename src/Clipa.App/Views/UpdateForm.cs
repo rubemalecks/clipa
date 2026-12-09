@@ -102,11 +102,30 @@ namespace Clipa.App.Views
             })));
         }
 
-        private static string Notes(UpdateInfo info)
+        /// <summary>
+        /// Notas da versão (Markdown do GitHub) em texto simples: sem links, negrito/itálico e as
+        /// linhas que só fazem sentido na página (download do instalador, SmartScreen, SHA-256).
+        /// </summary>
+        internal static string Notes(UpdateInfo info)
         {
-            // Notas da versão em Markdown: deixa legível em texto simples.
-            string n = (info.Notes ?? "").Replace("\r\n", "\n").Replace("\n", "\r\n").Replace("**", "");
-            return n.Trim();
+            var sb = new System.Text.StringBuilder();
+            foreach (string raw in (info.Notes ?? "").Replace("\r\n", "\n").Split('\n'))
+            {
+                string line = raw.Trim();
+                if (line.IndexOf("Clipa-Setup.exe", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    line.IndexOf("SmartScreen", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    line.IndexOf("SHA256SUMS", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    line.IndexOf("rode este instalador", StringComparison.OrdinalIgnoreCase) >= 0)
+                    continue;
+                line = System.Text.RegularExpressions.Regex.Replace(line, @"!?\[([^\]]*)\]\([^)]*\)", "$1");
+                line = line.Replace("**", "").Replace("`", "");
+                line = System.Text.RegularExpressions.Regex.Replace(line, @"(?<![\w])\*([^*]+)\*(?![\w])", "$1");
+                if (line.StartsWith("- ") || line.StartsWith("* ")) line = "• " + line.Substring(2);
+                if (line.StartsWith("#")) line = line.TrimStart('#', ' ');
+                if (line.Length == 0 && (sb.Length == 0 || sb.ToString().EndsWith("\r\n\r\n"))) continue;
+                sb.Append(line).Append("\r\n");
+            }
+            return sb.ToString().Trim();
         }
 
         private void StartInstall()
