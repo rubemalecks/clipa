@@ -22,6 +22,7 @@ namespace Clipa.Setup
     /// "Aplicativos instalados" e (opcional, ligado por padrão) inicia com o Windows só na bandeja.
     ///
     /// Uso: Clipa-Setup.exe [/silent] [/noautostart] [/nolaunch]
+    ///      /desktop = cria atalho na área de trabalho (em /silent, um atalho existente é mantido)
     ///      /printscreen = assume a tecla Print Screen (desliga a do Windows e fecha outros capturadores)
     ///      Clipa-Setup.exe /uninstall [/silent]          (o mesmo executável vira Uninstall.exe)
     ///      Testes: [/dir=PASTA] [/noregister]            (outra pasta; sem registro nem atalhos)
@@ -72,6 +73,7 @@ namespace Clipa.Setup
                 bool autostart = !Has(args, "/noautostart");
                 bool launch = !Has(args, "/nolaunch");
                 bool printScreen = Has(args, "/printscreen");
+                bool desktop = Has(args, "/desktop") || File.Exists(DesktopShortcutPath);
                 var conflicts = PrintScreenTakeover.Detect();
                 if (!_silent)
                 {
@@ -80,11 +82,12 @@ namespace Clipa.Setup
                         if (form.ShowDialog() != DialogResult.OK) return 2;
                         autostart = form.Autostart;
                         launch = form.Launch;
+                        desktop = form.Desktop;
                         printScreen = form.PrintScreen;
                     }
                 }
                 string psReport = null;
-                Install(autostart, false);
+                Install(autostart, false, desktop);
                 if (printScreen && !_noRegister) psReport = PrintScreenTakeover.Apply(conflicts, _dir);
                 if (launch) Process.Start(new ProcessStartInfo(ExePath) { UseShellExecute = true, WorkingDirectory = _dir });
                 if (!_silent)
@@ -113,7 +116,12 @@ namespace Clipa.Setup
             get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Clipa.lnk"); }
         }
 
-        private static void Install(bool autostart, bool launch)
+        private static string DesktopShortcutPath
+        {
+            get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Clipa.lnk"); }
+        }
+
+        private static void Install(bool autostart, bool launch, bool desktop)
         {
             CloseRunningClipa();
             Directory.CreateDirectory(_dir);
@@ -155,6 +163,8 @@ namespace Clipa.Setup
                     u.SetValue("EstimatedSize", (int)sizeKb, RegistryValueKind.DWord);
                 }
                 CreateShortcut(ShortcutPath, ExePath, "Captura e gravação de tela");
+                if (desktop) CreateShortcut(DesktopShortcutPath, ExePath, "Captura e gravação de tela");
+                else if (File.Exists(DesktopShortcutPath)) File.Delete(DesktopShortcutPath);
             }
 
             if (launch) Process.Start(new ProcessStartInfo(ExePath) { UseShellExecute = true, WorkingDirectory = _dir });
@@ -176,6 +186,7 @@ namespace Clipa.Setup
                 }
                 Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false);
                 if (File.Exists(ShortcutPath)) File.Delete(ShortcutPath);
+                if (File.Exists(DesktopShortcutPath)) File.Delete(DesktopShortcutPath);
                 // Configurações e logs do aplicativo (não inclui imagens nem vídeos do usuário).
                 string data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RBTech", AppName);
                 try
@@ -454,6 +465,7 @@ namespace Clipa.Setup
         private readonly CheckBox _printScreen;
         private readonly CheckBox _autostart;
         private readonly CheckBox _launch;
+        private readonly CheckBox _desktop;
 
         public InstallForm(string dir, List<PrintScreenTakeover.Tool> conflicts)
         {
@@ -487,6 +499,8 @@ namespace Clipa.Setup
             _autostart = new CheckBox { Text = "Iniciar com o Windows (silencioso, só o ícone na bandeja)", AutoSize = true, Checked = true };
             _launch = new CheckBox { Text = "Abrir o Clipa ao concluir", AutoSize = true, Checked = true };
             flow.Controls.Add(_autostart);
+            _desktop = new CheckBox { Text = "Criar atalho na área de trabalho", AutoSize = true, Checked = true };
+            flow.Controls.Add(_desktop);
             flow.Controls.Add(_launch);
 
             _printScreen = new CheckBox
@@ -522,6 +536,7 @@ namespace Clipa.Setup
 
         public bool Autostart { get { return _autostart.Checked; } }
         public bool Launch { get { return _launch.Checked; } }
+        public bool Desktop { get { return _desktop.Checked; } }
         public bool PrintScreen { get { return _printScreen.Checked; } }
     }
 }

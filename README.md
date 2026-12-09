@@ -63,6 +63,7 @@
 2. Opções do instalador (todas marcadas por padrão):
    - **Iniciar com o Windows**, em silêncio, só o ícone perto do relógio;
    - **Usar a tecla Print Screen para o Clipa**: desliga o atalho da Ferramenta de Captura do Windows e fecha outros capturadores que usam a tecla (Lightshot, Greenshot, ShareX, Flameshot, PicPick, Snagit, Monosnap, Screenpresso), tirando-os da inicialização. Eles **não são desinstalados**, e a desinstalação do Clipa restaura tudo;
+   - **Criar atalho na área de trabalho**, com o ícone do Clipa (o menu Iniciar sempre ganha um atalho);
    - **Abrir o Clipa ao concluir**.
 
 O instalador não é assinado digitalmente; o Windows SmartScreen pode mostrar "O Windows protegeu o computador". Clique em **Mais informações → Executar assim mesmo**. A soma SHA-256 de cada arquivo está em `SHA256SUMS.txt`, na [página de versões](https://github.com/rubemalecks/clipa/releases/latest).
