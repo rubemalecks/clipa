@@ -75,7 +75,7 @@ namespace Clipa.App.Overlay
             public int Dpi;
         }
 
-        private static readonly Color[] Palette =
+        internal static readonly Color[] Palette =
         {
             Color.FromArgb(0xE5, 0x39, 0x35), Color.FromArgb(0xFB, 0x8C, 0x00), Color.FromArgb(0xFD, 0xD8, 0x35),
             Color.FromArgb(0x43, 0xA0, 0x47), Color.FromArgb(0x1E, 0x88, 0xE5), Color.FromArgb(0x8E, 0x24, 0xAA),
@@ -732,6 +732,43 @@ namespace Clipa.App.Overlay
         /// Autoteste (--selftest-overlay): aplica uma seleção e anotações programaticamente e
         /// devolve a imagem exportada, sem tocar no clipboard.
         /// </summary>
+        /// <summary>
+        /// Somente para a documentação: desenha, fora da tela, a visão das sobreposições de todos os
+        /// monitores (escurecimento, seleção, anotações e barras) num bitmap do desktop virtual.
+        /// </summary>
+        internal Bitmap DemoRender(PixelRect selection, IEnumerable<Annotation> annotations, OverlayTool tool)
+        {
+            _selection = selection.Intersect(_topology.VirtualBounds);
+            _hasSelection = true;
+            _tool = tool;
+            _annotations.AddRange(annotations);
+            LayoutToolbars();
+            PixelRect vb = _topology.VirtualBounds;
+            var canvas = new Bitmap(vb.Width, vb.Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            using (Graphics g = Graphics.FromImage(canvas))
+            {
+                g.Clear(Color.Black);
+                foreach (DisplayMonitor m in _topology.Monitors)
+                {
+                    using (OverlayWindow w = OverlayWindow.Create(this, m, _frame.Image, _topology))
+                    {
+                        GraphicsState state = g.Save();
+                        g.TranslateTransform(m.Bounds.Left - vb.Left, m.Bounds.Top - vb.Top);
+                        g.SetClip(new Rectangle(0, 0, m.Bounds.Width, m.Bounds.Height));
+                        PaintCore(g, w);
+                        g.Restore(state);
+                    }
+                }
+            }
+            return canvas;
+        }
+
+        /// <summary>Somente para a documentação: a imagem final (recorte + anotações).</summary>
+        internal Bitmap DemoResult()
+        {
+            return RenderResult();
+        }
+
         internal Bitmap SelfTestRender(PixelRect selection)
         {
             _selection = selection.Intersect(_topology.VirtualBounds);

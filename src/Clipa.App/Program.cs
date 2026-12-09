@@ -87,6 +87,9 @@ namespace Clipa.App
                 return RunEncodeTest(encTest, GetOption(args, "--fps") == "60" ? 60 : 30);
             }
 
+            string docsOut = GetOption(args, "--render-docs");
+            if (docsOut != null) return DocsRenderer.Run(docsOut);
+
             string uiTest = GetOption(args, "--selftest-recording-ui");
             if (uiTest != null) return RunRecordingUiSelfTest(uiTest);
 

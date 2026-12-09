@@ -2,11 +2,49 @@
 
 <img src="assets/clipa-256.png" width="96" alt="Logo do Clipa: clipe de papel prata">
 
-Captura e gravação de tela leve e offline para Windows, da RBTech Soluções.
+**Captura, anotação e gravação de tela para Windows.** Leve, offline e de código aberto, da RBTech Soluções.
 
-- **Print Screen:** selecione uma área em **qualquer monitor**, inclusive atravessando dois, desenhe (setas, retângulos, texto, numeração, marcador, ocultar) e copie ou salve.
-- **Shift+Print Screen:** grave uma área da tela em MP4 com o som do computador (e do microfone, se quiser).
-- Não pede para escolher a tela. Sem conta, sem rede, sem telemetria. Código aberto (licença MIT).
+- **Print Screen:** selecione uma área de **qualquer monitor**, inclusive atravessando dois, desenhe, **numere os passos** e copie ou salve.
+- **Shift+Print Screen:** **grave** uma área da tela em MP4, com o som do computador e, se quiser, do microfone.
+
+**[⬇ Baixar o instalador](https://github.com/rubemalecks/clipa/releases/latest/download/Clipa-Setup.exe)** · Windows 10/11 · grátis
+
+![Seleção atravessando dois monitores, com marcador, retângulo, seta, texto, numeração 1-2-3 e um dado oculto](docs/images/captura-dois-monitores.png)
+
+*Uma captura que atravessa os dois monitores: marcador amarelo, retângulo, seta, texto, numeração dos passos (1, 2, 3) e o e-mail do cliente oculto. A barra de ferramentas fica ao lado da seleção.*
+
+## Diferenciais
+
+| | |
+|---|---|
+| 🖥️ **Dois ou mais monitores, sem perguntar** | Print Screen congela todas as telas ao mesmo tempo. Selecione em qualquer uma, ou atravessando duas, sem escolher monitor. Funciona com monitores à esquerda/acima do principal e trabalha em pixels físicos de cada monitor, pensado para escalas diferentes (125%, 150%). |
+| 🔢 **Numeração de passos** | Clique e o Clipa coloca 1, 2, 3... em sequência. Ideal para tutoriais, chamados de suporte e manuais. |
+| ✏️ **Editor rápido na própria seleção** | Lápis, linha, seta, retângulo, elipse, marcador, texto, cores e espessura (roda do mouse), com desfazer/refazer. |
+| 🕶️ **Ocultar de verdade** | O retângulo de ocultar é sólido, não desfoque: o dado escondido não pode ser recuperado da imagem. |
+| 🎬 **Grava a tela também** | Shift+Print Screen grava uma área sem congelar a tela. MP4 (H.264 + AAC) que abre em qualquer player e vai direto para o WhatsApp ou YouTube. |
+| 🔊 **Som do computador e microfone** | O áudio do computador já vem ligado; o microfone é uma opção nas Configurações. Os dois são mixados e sincronizados com o vídeo. |
+| 👻 **A moldura não aparece no vídeo** | A moldura vermelha e a barra de controle ficam visíveis para você, mas o Windows as exclui da gravação. |
+| 🤫 **Silencioso** | Copiar e salvar não abrem janelas nem notificações. Inicia com o Windows só como um ícone na bandeja. |
+| 🪶 **Leve** | Cerca de 300 KB. Não instala runtime: usa o .NET Framework e os codificadores que já vêm no Windows. Não pede administrador. |
+| 🔒 **Privado** | Sem conta, sem internet, sem telemetria. Nada é enviado para lugar nenhum. Código aberto (MIT). |
+
+## O que ele faz
+
+### Capturar e anotar (Print Screen)
+
+![Imagem copiada: recorte com marcador, retângulo, seta, texto, numeração e dado oculto](docs/images/resultado-anotado.png)
+
+*O que vai para a área de transferência (Enter / Ctrl+C) ou para o arquivo PNG/JPEG (Ctrl+S): só o recorte, com as anotações, sem escurecimento nem barras.*
+
+### Gravar a tela (Shift+Print Screen)
+
+![Gravação em andamento: moldura vermelha em volta da área e barra com tempo, parar e descartar](docs/images/gravacao.png)
+
+*Durante a gravação a tela continua normal. A moldura vermelha marca a área e a barra mostra o tempo, com ■ para parar e salvar e ✕ para descartar. Nenhuma das duas aparece no vídeo.*
+
+### Janelas de configurações e sobre
+
+<img src="docs/images/configuracoes.png" width="430" alt="Janela de configurações do Clipa"> <img src="docs/images/sobre.png" width="430" alt="Janela Sobre do Clipa">
 
 ## Baixar e instalar
 
@@ -83,7 +121,10 @@ Basta o Windows com .NET Framework 4.8. Não é preciso SDK nem Visual Studio: o
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\build.ps1     # compila e roda os testes -> artifacts\bin\Release\Clipa.exe
 powershell -ExecutionPolicy Bypass -File scripts\publish.ps1   # gera instalador, zip portátil e SHA256SUMS.txt em artifacts\publish
+artifacts\bin\Release\Clipa.exe --render-docs docs\images      # regera as imagens deste README
 ```
+
+As imagens do README são desenhadas pelo próprio Clipa a partir de um desktop fictício (`src/Clipa.App/DocsRenderer.cs`), com o mesmo código das sobreposições e da barra de gravação. Nenhuma tela real é usada.
 
 Estrutura:
 

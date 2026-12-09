@@ -15,6 +15,7 @@ namespace Clipa.App.Views
         private readonly ComboBox _fps;
         private readonly ComboBox _quality;
         private readonly CheckBox _autostart;
+        private readonly Label _note;
 
         public SettingsForm(AppSettings settings, Icon icon)
         {
@@ -36,8 +37,10 @@ namespace Clipa.App.Views
             var root = new TableLayoutPanel { ColumnCount = 1, AutoSize = true, Dock = DockStyle.Fill };
 
             var general = new GroupBox { Text = "Geral", AutoSize = true, Padding = new Padding(10), Dock = DockStyle.Fill };
-            _autostart = new CheckBox { Text = "Iniciar com o Windows (só o ícone na bandeja, sem abrir janelas)", AutoSize = true, Checked = Autostart.IsEnabled, Dock = DockStyle.Top };
-            general.Controls.Add(_autostart);
+            var generalFlow = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, Dock = DockStyle.Fill, WrapContents = false };
+            _autostart = new CheckBox { Text = "Iniciar com o Windows (só o ícone na bandeja, sem abrir janelas)", AutoSize = true, Checked = Autostart.IsEnabled };
+            generalFlow.Controls.Add(_autostart);
+            general.Controls.Add(generalFlow);
 
             var group = new GroupBox { Text = "Gravação de tela (Shift+Print Screen)", AutoSize = true, Padding = new Padding(10), Dock = DockStyle.Fill };
             var flow = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, Dock = DockStyle.Fill, WrapContents = false };
@@ -58,7 +61,7 @@ namespace Clipa.App.Views
             _quality.Items.Add("Arquivo menor");
             _quality.SelectedIndex = settings.RecordCompact ? 1 : 0;
             qualityRow.Controls.Add(_quality);
-            var note = new Label
+            _note = new Label
             {
                 Text = "Vídeos em MP4 (H.264 + AAC), salvos em:\n" + AppPaths.VideosDirectory,
                 AutoSize = true,
@@ -67,7 +70,7 @@ namespace Clipa.App.Views
             };
             var openFolder = new LinkLabel { Text = "Abrir pasta de vídeos", AutoSize = true };
             openFolder.LinkClicked += delegate { DiagnosticsForm.OpenFolder(AppPaths.VideosDirectory); };
-            flow.Controls.AddRange(new Control[] { _systemAudio, _microphone, _cursor, fpsRow, qualityRow, note, openFolder });
+            flow.Controls.AddRange(new Control[] { _systemAudio, _microphone, _cursor, fpsRow, qualityRow, _note, openFolder });
             group.Controls.Add(flow);
 
             var buttons = new FlowLayoutPanel { FlowDirection = FlowDirection.RightToLeft, AutoSize = true, Dock = DockStyle.Fill, Margin = new Padding(0, 10, 0, 0) };
@@ -83,6 +86,13 @@ namespace Clipa.App.Views
             Controls.Add(root);
             AcceptButton = ok;
             CancelButton = cancel;
+        }
+
+        /// <summary>Somente para as imagens da documentação: estado típico, sem caminhos do usuário.</summary>
+        internal void PrepareForDocs()
+        {
+            _autostart.Checked = true;
+            _note.Text = "Vídeos em MP4 (H.264 + AAC), salvos em:\nVídeos\\Clipa";
         }
 
         private void OnSave(object sender, EventArgs e)
