@@ -232,6 +232,11 @@ namespace Clipa.App
 
         private void OnCaptureCompleted(object sender, CaptureOutcome o)
         {
+            if (o.Kind == CaptureKind.Region && o.RegionResult == Overlay.SessionEndKind.TextRequested && o.TextImage != null)
+            {
+                ExtractText(o.TextImage);
+                return;
+            }
             if (o.Kind == CaptureKind.Region && o.Success)
             {
                 // Copiar e salvar são silenciosos: nenhuma notificação em caso de sucesso.
@@ -252,6 +257,38 @@ namespace Clipa.App
                 _tray.ShowBalloonTip(8000, "Falha na captura",
                     o.Error + "\nVeja Diagnóstico > Abrir pasta de logs.", ToolTipIcon.Error);
             }
+        }
+
+        /// <summary>OCR fora da thread da UI; a janela abre na hora e recebe o texto ao terminar.</summary>
+        private void ExtractText(System.Drawing.Bitmap image)
+        {
+            var form = new OcrResultForm(_icon.Icon);
+            form.ShowBusy();
+            form.Show();
+            form.Activate();
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                try
+                {
+                    return Clipa.Windows.Ocr.OcrService.Recognize(image);
+                }
+                finally
+                {
+                    image.Dispose();
+                }
+            }).ContinueWith(t => _uiInvoker.BeginInvoke(new Action(() =>
+            {
+                if (form.IsDisposed) return;
+                if (t.IsFaulted)
+                {
+                    Exception ex = t.Exception.GetBaseException();
+                    Log.Error(ex, "[ocr] falha");
+                    form.ShowError(ex.Message);
+                    return;
+                }
+                Clipa.Windows.Ocr.OcrText r = t.Result;
+                form.ShowResult(r.Text, string.Format("{0} linha(s), idioma {1}.", r.Lines, r.Language));
+            })));
         }
 
         private void RevealLastCapture()

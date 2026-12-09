@@ -6,6 +6,7 @@ namespace Clipa.App.Overlay
 {
     internal enum ButtonId
     {
+        CopyText,
         ToolPen,
         ToolLine,
         ToolArrow,
@@ -91,6 +92,19 @@ namespace Clipa.App.Overlay
                         g.DrawRectangle(pen, b.X, b.Y, b.Width * 0.68f, b.Height * 0.68f);
                         g.DrawRectangle(pen, b.X + b.Width * 0.32f, b.Y + b.Height * 0.32f, b.Width * 0.68f, b.Height * 0.68f);
                         break;
+                    case ButtonId.CopyText:
+                    {
+                        // Cantos de "leitura" + letra T: extrair texto da imagem.
+                        float c = b.Width * 0.28f;
+                        g.DrawLines(pen, new[] { new PointF(b.Left, b.Top + c), new PointF(b.Left, b.Top), new PointF(b.Left + c, b.Top) });
+                        g.DrawLines(pen, new[] { new PointF(b.Right - c, b.Top), new PointF(b.Right, b.Top), new PointF(b.Right, b.Top + c) });
+                        g.DrawLines(pen, new[] { new PointF(b.Left, b.Bottom - c), new PointF(b.Left, b.Bottom), new PointF(b.Left + c, b.Bottom) });
+                        g.DrawLines(pen, new[] { new PointF(b.Right - c, b.Bottom), new PointF(b.Right, b.Bottom), new PointF(b.Right, b.Bottom - c) });
+                        float mx = b.Left + b.Width / 2;
+                        g.DrawLine(pen, b.Left + b.Width * 0.3f, b.Top + b.Height * 0.3f, b.Right - b.Width * 0.3f, b.Top + b.Height * 0.3f);
+                        g.DrawLine(pen, mx, b.Top + b.Height * 0.3f, mx, b.Bottom - b.Height * 0.25f);
+                        break;
+                    }
                     case ButtonId.Save:
                         g.DrawLine(pen, b.Left + b.Width / 2, b.Top, b.Left + b.Width / 2, b.Top + b.Height * 0.65f);
                         g.DrawLines(pen, new[]

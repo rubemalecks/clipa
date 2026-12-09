@@ -36,7 +36,9 @@ namespace Clipa.App.Overlay
     {
         Cancelled,
         Copied,
-        Saved
+        Saved,
+        /// <summary>"Copiar texto": o recorte (sem anotações) vai para o OCR.</summary>
+        TextRequested
     }
 
     internal sealed class SessionEndedEventArgs : EventArgs
@@ -53,6 +55,8 @@ namespace Clipa.App.Overlay
         public string FilePath { get; private set; }
         public int Width { get; private set; }
         public int Height { get; private set; }
+        /// <summary>Somente em TextRequested: recorte original; o receptor passa a ser dono.</summary>
+        public Bitmap Image { get; set; }
     }
 
     /// <summary>
@@ -172,7 +176,8 @@ namespace Clipa.App.Overlay
                 try { w.Hide(); } catch (Exception ex) { Log.Error(ex, "[overlay] falha ao esconder janela"); }
             }
 
-            var args = new SessionEndedEventArgs(kind, path, width, height);
+            var args = new SessionEndedEventArgs(kind, path, width, height) { Image = _endImage };
+            _endImage = null;
             Action finish = () =>
             {
                 foreach (var w in windows)
@@ -513,6 +518,7 @@ namespace Clipa.App.Overlay
 
             if (ctrl && key == Keys.C) { Copy(); return true; }
             if (ctrl && key == Keys.S) { SaveAs(); return true; }
+            if (ctrl && key == Keys.T) { CopyText(); return true; }
             if (ctrl && key == Keys.Z && !shift) { Undo(); return true; }
             if (ctrl && (key == Keys.Y || (key == Keys.Z && shift))) { Redo(); return true; }
             if (key == Keys.Enter && !ctrl) { Copy(); return true; }
@@ -568,6 +574,7 @@ namespace Clipa.App.Overlay
                 case ButtonId.Undo: Undo(); break;
                 case ButtonId.Redo: Redo(); break;
                 case ButtonId.Copy: Copy(); return;
+                case ButtonId.CopyText: CopyText(); return;
                 case ButtonId.Save: SaveAs(); return;
                 case ButtonId.Close: Cancel(); return;
             }
@@ -634,6 +641,17 @@ namespace Clipa.App.Overlay
                 MessageBox.Show(error, "Clipa", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 RestoreWindows();
             }
+        }
+
+        private Bitmap _endImage;
+
+        /// <summary>Extrai o texto do recorte ORIGINAL (sem anotações) com o OCR do Windows.</summary>
+        private void CopyText()
+        {
+            CommitText();
+            if (!_hasSelection || _selection.IsEmpty) return;
+            _endImage = RenderCrop(false);
+            End(SessionEndKind.TextRequested, null, _selection.Width, _selection.Height);
         }
 
         private void SaveAs()
@@ -706,6 +724,11 @@ namespace Clipa.App.Overlay
         /// <summary>Recorte do bitmap original + anotações, opaco (24 bpp), na resolução física.</summary>
         private Bitmap RenderResult()
         {
+            return RenderCrop(true);
+        }
+
+        private Bitmap RenderCrop(bool withAnnotations)
+        {
             PixelRect sel = _selection;
             PixelRect src = _topology.GlobalToBitmap(sel);
             var result = new Bitmap(sel.Width, sel.Height, PixelFormat.Format24bppRgb);
@@ -722,16 +745,12 @@ namespace Clipa.App.Overlay
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
                 g.TranslateTransform(-sel.Left, -sel.Top);
-                foreach (var a in _annotations) a.Render(g);
+                if (withAnnotations) foreach (var a in _annotations) a.Render(g);
             }
-            Log.Info("[exportação] recorte {0} com {1} anotação(ões)", sel, _annotations.Count);
+            Log.Info("[exportação] recorte {0} com {1} anotação(ões)", sel, withAnnotations ? _annotations.Count : 0);
             return result;
         }
 
-        /// <summary>
-        /// Autoteste (--selftest-overlay): aplica uma seleção e anotações programaticamente e
-        /// devolve a imagem exportada, sem tocar no clipboard.
-        /// </summary>
         /// <summary>
         /// Somente para a documentação: desenha, fora da tela, a visão das sobreposições de todos os
         /// monitores (escurecimento, seleção, anotações e barras) num bitmap do desktop virtual.
@@ -769,6 +788,10 @@ namespace Clipa.App.Overlay
             return RenderResult();
         }
 
+        /// <summary>
+        /// Autoteste (--selftest-overlay): aplica uma seleção e anotações programaticamente e
+        /// devolve a imagem exportada, sem tocar no clipboard.
+        /// </summary>
         internal Bitmap SelfTestRender(PixelRect selection)
         {
             _selection = selection.Intersect(_topology.VirtualBounds);
@@ -846,7 +869,7 @@ namespace Clipa.App.Overlay
             var actions = new[]
             {
                 Tuple.Create(ButtonId.Undo, "Desfazer (Ctrl+Z)"), Tuple.Create(ButtonId.Redo, "Refazer (Ctrl+Y)"),
-                Tuple.Create(ButtonId.Copy, "Copiar (Ctrl+C / Enter)"), Tuple.Create(ButtonId.Save, "Salvar (Ctrl+S)"),
+                Tuple.Create(ButtonId.Copy, "Copiar (Ctrl+C / Enter)"), Tuple.Create(ButtonId.CopyText, "Copiar texto da imagem (Ctrl+T)"), Tuple.Create(ButtonId.Save, "Salvar (Ctrl+S)"),
                 Tuple.Create(ButtonId.Close, "Fechar (Esc)")
             };
             int rowW = actions.Length * s + pad * 2, rowH = s + pad * 2;

@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Reflection;
+using System.Text;
 using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
@@ -20,6 +22,7 @@ namespace Clipa.Setup
     /// "Aplicativos instalados" e (opcional, ligado por padrão) inicia com o Windows só na bandeja.
     ///
     /// Uso: Clipa-Setup.exe [/silent] [/noautostart] [/nolaunch]
+    ///      /printscreen = assume a tecla Print Screen (desliga a do Windows e fecha outros capturadores)
     ///      Clipa-Setup.exe /uninstall [/silent]          (o mesmo executável vira Uninstall.exe)
     ///      Testes: [/dir=PASTA] [/noregister]            (outra pasta; sem registro nem atalhos)
     /// </summary>
@@ -47,20 +50,45 @@ namespace Clipa.Setup
             try
             {
                 if (Has(args, "/uninstall")) return Uninstall();
+                string shot = Option(args, "/screenshot=");
+                if (shot != null)
+                {
+                    // Somente para conferir o layout: desenha a janela fora da tela e sai.
+                    using (var form = new InstallForm(_dir, PrintScreenTakeover.Detect()))
+                    {
+                        form.StartPosition = FormStartPosition.Manual;
+                        form.Location = new Point(-20000, -20000);
+                        form.ShowInTaskbar = false;
+                        form.Show();
+                        Application.DoEvents();
+                        using (var bmp = new Bitmap(form.Width, form.Height))
+                        {
+                            form.DrawToBitmap(bmp, new Rectangle(0, 0, form.Width, form.Height));
+                            bmp.Save(shot, System.Drawing.Imaging.ImageFormat.Png);
+                        }
+                    }
+                    return 0;
+                }
                 bool autostart = !Has(args, "/noautostart");
                 bool launch = !Has(args, "/nolaunch");
+                bool printScreen = Has(args, "/printscreen");
+                var conflicts = PrintScreenTakeover.Detect();
                 if (!_silent)
                 {
-                    using (var form = new InstallForm(_dir))
+                    using (var form = new InstallForm(_dir, conflicts))
                     {
                         if (form.ShowDialog() != DialogResult.OK) return 2;
                         autostart = form.Autostart;
                         launch = form.Launch;
+                        printScreen = form.PrintScreen;
                     }
                 }
-                Install(autostart, launch);
+                string psReport = null;
+                Install(autostart, false);
+                if (printScreen && !_noRegister) psReport = PrintScreenTakeover.Apply(conflicts, _dir);
+                if (launch) Process.Start(new ProcessStartInfo(ExePath) { UseShellExecute = true, WorkingDirectory = _dir });
                 if (!_silent)
-                    MessageBox.Show("O Clipa foi instalado.\n\n" +
+                    MessageBox.Show("O Clipa foi instalado.\n\n" + (psReport ?? "") +
                                     "• Print Screen: capturar uma área\n" +
                                     "• Shift+Print Screen: gravar a tela\n" +
                                     "• Ícone do clipe perto do relógio: menu e configurações\n\n" +
@@ -141,6 +169,7 @@ namespace Clipa.Setup
             CloseRunningClipa();
             if (!_noRegister)
             {
+                PrintScreenTakeover.Restore(_dir);
                 using (RegistryKey run = Registry.CurrentUser.OpenSubKey(RunKey, true))
                 {
                     if (run != null && run.GetValue(AppName) != null) run.DeleteValue(AppName, false);
@@ -244,12 +273,189 @@ namespace Clipa.Setup
         }
     }
 
+    /// <summary>
+    /// Opção "usar a tecla Print Screen para o Clipa": desliga o atalho da Ferramenta de Captura
+    /// do Windows (HKCU, sem administrador) e fecha outros capturadores conhecidos, tirando-os da
+    /// inicialização. Nada é desinstalado; tudo fica anotado e a desinstalação do Clipa restaura.
+    /// </summary>
+    internal static class PrintScreenTakeover
+    {
+        private const string KeyboardKey = @"Control Panel\Keyboard";
+        private const string SnippingValue = "PrintScreenKeyForSnippingEnabled";
+        private const string StateKey = @"Software\RBTech\Clipa\Setup";
+        private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+
+        internal sealed class Tool
+        {
+            public string Name;
+            public string[] Processes;
+            public string Token;
+        }
+
+        private static readonly Tool[] Known =
+        {
+            new Tool { Name = "Lightshot", Processes = new[] { "Lightshot" }, Token = "lightshot" },
+            new Tool { Name = "Greenshot", Processes = new[] { "Greenshot" }, Token = "greenshot" },
+            new Tool { Name = "ShareX", Processes = new[] { "ShareX" }, Token = "sharex" },
+            new Tool { Name = "Flameshot", Processes = new[] { "flameshot" }, Token = "flameshot" },
+            new Tool { Name = "PicPick", Processes = new[] { "picpick" }, Token = "picpick" },
+            new Tool { Name = "Snagit", Processes = new[] { "Snagit32", "SnagitCapture" }, Token = "snagit" },
+            new Tool { Name = "Monosnap", Processes = new[] { "Monosnap" }, Token = "monosnap" },
+            new Tool { Name = "Screenpresso", Processes = new[] { "Screenpresso" }, Token = "screenpresso" },
+            new Tool { Name = "Gadwin PrintScreen", Processes = new[] { "PrintScreen" }, Token = "gadwin" }
+        };
+
+        /// <summary>Capturadores abertos ou configurados para iniciar com o Windows.</summary>
+        public static List<Tool> Detect()
+        {
+            var found = new List<Tool>();
+            foreach (Tool t in Known)
+            {
+                bool hit = false;
+                foreach (string p in t.Processes)
+                {
+                    Process[] procs = Process.GetProcessesByName(p);
+                    if (procs.Length > 0) hit = true;
+                    foreach (Process x in procs) x.Dispose();
+                }
+                if (!hit) hit = RunEntries(t).Count > 0 || StartupShortcuts(t).Length > 0;
+                if (hit) found.Add(t);
+            }
+            return found;
+        }
+
+        public static bool SnippingKeyEnabled()
+        {
+            using (RegistryKey k = Registry.CurrentUser.OpenSubKey(KeyboardKey, false))
+            {
+                object v = k == null ? null : k.GetValue(SnippingValue);
+                // Ausente = ligado no Windows 11 recente.
+                return v == null || Convert.ToInt32(v) != 0;
+            }
+        }
+
+        public static string Apply(List<Tool> tools, string installDir)
+        {
+            var report = new StringBuilder();
+            using (RegistryKey state = Registry.CurrentUser.CreateSubKey(StateKey))
+            {
+                // 1) Ferramenta de Captura do Windows
+                using (RegistryKey kb = Registry.CurrentUser.CreateSubKey(KeyboardKey))
+                {
+                    object prev = kb.GetValue(SnippingValue);
+                    if (state.GetValue("SnippingPrevious") == null)
+                        state.SetValue("SnippingPrevious", prev == null ? "absent" : Convert.ToString(prev));
+                    kb.SetValue(SnippingValue, 0, RegistryValueKind.DWord);
+                }
+                report.Append("• Print Screen agora abre o Clipa (atalho da Ferramenta de Captura do Windows desligado).\n");
+
+                // 2) Outros capturadores: fecha e tira da inicialização (sem desinstalar)
+                string backup = Path.Combine(installDir, "startup-backup");
+                foreach (Tool t in tools)
+                {
+                    foreach (string p in t.Processes)
+                        foreach (Process x in Process.GetProcessesByName(p))
+                        {
+                            try
+                            {
+                                if (!x.CloseMainWindow() || !x.WaitForExit(2000)) x.Kill();
+                                x.WaitForExit(3000);
+                            }
+                            catch (Exception)
+                            {
+                            }
+                            x.Dispose();
+                        }
+                    using (RegistryKey run = Registry.CurrentUser.OpenSubKey(RunKey, true))
+                    using (RegistryKey saved = state.CreateSubKey("DisabledRun"))
+                    {
+                        foreach (KeyValuePair<string, string> e in RunEntries(t))
+                        {
+                            saved.SetValue(e.Key, e.Value);
+                            if (run != null) run.DeleteValue(e.Key, false);
+                        }
+                    }
+                    foreach (string lnk in StartupShortcuts(t))
+                    {
+                        Directory.CreateDirectory(backup);
+                        string dest = Path.Combine(backup, Path.GetFileName(lnk));
+                        if (File.Exists(dest)) File.Delete(dest);
+                        File.Move(lnk, dest);
+                    }
+                    report.Append("• " + t.Name + " foi fechado e não inicia mais com o Windows (continua instalado).\n");
+                }
+            }
+            report.Append("Se o Print Screen ainda abrir a Ferramenta de Captura, saia e entre de novo no Windows.\n\n");
+            return report.ToString();
+        }
+
+        /// <summary>Desfaz o Apply: volta o atalho do Windows e a inicialização dos outros programas.</summary>
+        public static void Restore(string installDir)
+        {
+            using (RegistryKey state = Registry.CurrentUser.OpenSubKey(StateKey, false))
+            {
+                if (state == null) return;
+                string prev = state.GetValue("SnippingPrevious") as string;
+                if (prev != null)
+                    using (RegistryKey kb = Registry.CurrentUser.CreateSubKey(KeyboardKey))
+                    {
+                        if (prev == "absent") kb.DeleteValue(SnippingValue, false);
+                        else kb.SetValue(SnippingValue, int.Parse(prev), RegistryValueKind.DWord);
+                    }
+                using (RegistryKey saved = state.OpenSubKey("DisabledRun", false))
+                using (RegistryKey run = Registry.CurrentUser.CreateSubKey(RunKey))
+                {
+                    if (saved != null)
+                        foreach (string name in saved.GetValueNames())
+                            if (run.GetValue(name) == null) run.SetValue(name, saved.GetValue(name));
+                }
+            }
+            string backup = Path.Combine(installDir, "startup-backup");
+            if (Directory.Exists(backup))
+            {
+                string startup = Environment.GetFolderPath(Environment.SpecialFolder.Startup);
+                foreach (string lnk in Directory.GetFiles(backup, "*.lnk"))
+                {
+                    string dest = Path.Combine(startup, Path.GetFileName(lnk));
+                    if (!File.Exists(dest)) File.Move(lnk, dest);
+                }
+            }
+            Registry.CurrentUser.DeleteSubKeyTree(@"Software\RBTech\Clipa", false);
+        }
+
+        private static Dictionary<string, string> RunEntries(Tool t)
+        {
+            var found = new Dictionary<string, string>();
+            using (RegistryKey run = Registry.CurrentUser.OpenSubKey(RunKey, false))
+            {
+                if (run == null) return found;
+                foreach (string name in run.GetValueNames())
+                {
+                    string cmd = Convert.ToString(run.GetValue(name)) ?? "";
+                    if (name.IndexOf(t.Token, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        cmd.IndexOf(t.Token, StringComparison.OrdinalIgnoreCase) >= 0)
+                        found[name] = cmd;
+                }
+            }
+            return found;
+        }
+
+        private static string[] StartupShortcuts(Tool t)
+        {
+            string startup = Environment.GetFolderPath(Environment.SpecialFolder.Startup);
+            if (!Directory.Exists(startup)) return new string[0];
+            return Array.FindAll(Directory.GetFiles(startup, "*.lnk"),
+                f => Path.GetFileName(f).IndexOf(t.Token, StringComparison.OrdinalIgnoreCase) >= 0);
+        }
+    }
+
     internal sealed class InstallForm : Form
     {
+        private readonly CheckBox _printScreen;
         private readonly CheckBox _autostart;
         private readonly CheckBox _launch;
 
-        public InstallForm(string dir)
+        public InstallForm(string dir, List<PrintScreenTakeover.Tool> conflicts)
         {
             Text = "Instalar o Clipa";
             try
@@ -282,6 +488,27 @@ namespace Clipa.Setup
             _launch = new CheckBox { Text = "Abrir o Clipa ao concluir", AutoSize = true, Checked = true };
             flow.Controls.Add(_autostart);
             flow.Controls.Add(_launch);
+
+            _printScreen = new CheckBox
+            {
+                Text = "Usar a tecla Print Screen para o Clipa (substitui o programa atual)",
+                AutoSize = true,
+                Checked = true,
+                Margin = new Padding(3, 10, 3, 0)
+            };
+            flow.Controls.Add(_printScreen);
+            var names = new List<string>();
+            if (PrintScreenTakeover.SnippingKeyEnabled()) names.Add("Ferramenta de Captura do Windows");
+            foreach (var t in conflicts) names.Add(t.Name);
+            flow.Controls.Add(new Label
+            {
+                Text = (names.Count > 0 ? "Hoje o Print Screen está com: " + string.Join(", ", names) + ".\n" : "") +
+                       "Outros capturadores são fechados e tirados da inicialização, mas continuam instalados.\n" +
+                       "Ao desinstalar o Clipa, tudo volta como estava.",
+                AutoSize = true,
+                ForeColor = SystemColors.GrayText,
+                Margin = new Padding(20, 2, 3, 0)
+            });
             var buttons = new FlowLayoutPanel { FlowDirection = FlowDirection.RightToLeft, AutoSize = true, Dock = DockStyle.Fill, Margin = new Padding(0, 12, 0, 0) };
             var cancel = new Button { Text = "Cancelar", DialogResult = DialogResult.Cancel, AutoSize = true };
             var ok = new Button { Text = "Instalar", DialogResult = DialogResult.OK, AutoSize = true };
@@ -295,5 +522,6 @@ namespace Clipa.Setup
 
         public bool Autostart { get { return _autostart.Checked; } }
         public bool Launch { get { return _launch.Checked; } }
+        public bool PrintScreen { get { return _printScreen.Checked; } }
     }
 }

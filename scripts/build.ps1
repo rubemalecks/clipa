@@ -57,8 +57,14 @@ $manifest = Join-Path $root 'src\Clipa.App\app.manifest'
 $iconFile = Join-Path $root 'assets\clipa.ico'
 $iconArg = @()
 if (Test-Path $iconFile) { $iconArg = @("/win32icon:$iconFile") }
+# OCR do Windows (WinRT): metadados do sistema + pontes do .NET Framework, nada a instalar.
+$fw = Split-Path -Parent $csc
+$winmd = Join-Path $env:WINDIR 'System32\WinMetadata'
+$winrt = @("/reference:$(Join-Path $fw 'System.Runtime.dll')", "/reference:$(Join-Path $fw 'System.Runtime.WindowsRuntime.dll')") +
+         @('Foundation', 'Globalization', 'Graphics', 'Media', 'Security', 'Storage') | ForEach-Object { if ($_ -like '/reference:*') { $_ } else { "/reference:$(Join-Path $winmd "Windows.$_.winmd")" } }
 & $csc @common /target:winexe /unsafe+ "/win32manifest:$manifest" @iconArg `
     /reference:System.Drawing.dll /reference:System.Windows.Forms.dll /reference:System.Runtime.Serialization.dll /reference:System.Xml.dll `
+    @winrt `
     "/out:$appExe" @core @windows @app
 if ($LASTEXITCODE -ne 0) { throw "Falha ao compilar o aplicativo (código $LASTEXITCODE)." }
 

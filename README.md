@@ -4,7 +4,7 @@
 
 **Captura, anotação e gravação de tela para Windows.** Leve, offline e de código aberto, da RBTech Soluções.
 
-- **Print Screen:** selecione uma área de **qualquer monitor**, inclusive atravessando dois, desenhe, **numere os passos** e copie ou salve.
+- **Print Screen:** selecione uma área de **qualquer monitor**, inclusive atravessando dois, desenhe, **numere os passos** e copie ou salve. Ou **copie o texto da imagem** (OCR).
 - **Shift+Print Screen:** **grave** uma área da tela em MP4, com o som do computador e, se quiser, do microfone.
 
 **[⬇ Baixar o instalador](https://github.com/rubemalecks/clipa/releases/latest/download/Clipa-Setup.exe)** · Windows 10/11 · grátis
@@ -20,6 +20,8 @@
 | 🖥️ **Dois ou mais monitores, sem perguntar** | Print Screen congela todas as telas ao mesmo tempo. Selecione em qualquer uma, ou atravessando duas, sem escolher monitor. Funciona com monitores à esquerda/acima do principal e trabalha em pixels físicos de cada monitor, pensado para escalas diferentes (125%, 150%). |
 | 🔢 **Numeração de passos** | Clique e o Clipa coloca 1, 2, 3... em sequência. Ideal para tutoriais, chamados de suporte e manuais. |
 | ✏️ **Editor rápido na própria seleção** | Lápis, linha, seta, retângulo, elipse, marcador, texto, cores e espessura (roda do mouse), com desfazer/refazer. |
+| 🔤 **Copia o texto da imagem** | Selecione uma área com texto e clique em "Copiar texto" (Ctrl+T): o Clipa lê o texto com o OCR do próprio Windows, offline, e copia. Tabelas viram colunas separadas por TAB, prontas para colar no Excel. |
+| ⌨️ **Assume a tecla Print Screen** | Na instalação, uma opção faz o Print Screen abrir o Clipa no lugar da Ferramenta de Captura do Windows ou de outro capturador (Lightshot, Greenshot, ShareX...). Ao desinstalar, tudo volta como estava. |
 | 🕶️ **Ocultar de verdade** | O retângulo de ocultar é sólido, não desfoque: o dado escondido não pode ser recuperado da imagem. |
 | 🎬 **Grava a tela também** | Shift+Print Screen grava uma área sem congelar a tela. MP4 (H.264 + AAC) que abre em qualquer player e vai direto para o WhatsApp ou YouTube. |
 | 🔊 **Som do computador e microfone** | O áudio do computador já vem ligado; o microfone é uma opção nas Configurações. Os dois são mixados e sincronizados com o vídeo. |
@@ -36,6 +38,12 @@
 
 *O que vai para a área de transferência (Enter / Ctrl+C) ou para o arquivo PNG/JPEG (Ctrl+S): só o recorte, com as anotações, sem escurecimento nem barras.*
 
+### Copiar o texto da imagem (Ctrl+T)
+
+![Janela com o texto lido de uma tabela, com colunas separadas](docs/images/texto-extraido.png)
+
+*Selecione a área e clique no botão de texto (ou Ctrl+T). O texto vai direto para a área de transferência e aparece numa janela para corrigir, selecionar um trecho ou copiar de novo. A leitura usa o OCR do Windows, nos idiomas instalados no sistema, sem internet. As anotações desenhadas são ignoradas.*
+
 ### Gravar a tela (Shift+Print Screen)
 
 ![Gravação em andamento: moldura vermelha em volta da área e barra com tempo, parar e descartar](docs/images/gravacao.png)
@@ -51,7 +59,10 @@
 **[⬇ Baixar o instalador (Clipa-Setup.exe)](https://github.com/rubemalecks/clipa/releases/latest/download/Clipa-Setup.exe)**
 
 1. Abra o `Clipa-Setup.exe` e clique em **Instalar**. Não pede administrador: instala só para o seu usuário, em `%LOCALAPPDATA%\Programs\Clipa`.
-2. Pronto. O Clipa abre na bandeja e, com a opção marcada (padrão), **inicia junto com o Windows em silêncio**, só o ícone perto do relógio.
+2. Opções do instalador (todas marcadas por padrão):
+   - **Iniciar com o Windows**, em silêncio, só o ícone perto do relógio;
+   - **Usar a tecla Print Screen para o Clipa**: desliga o atalho da Ferramenta de Captura do Windows e fecha outros capturadores que usam a tecla (Lightshot, Greenshot, ShareX, Flameshot, PicPick, Snagit, Monosnap, Screenpresso), tirando-os da inicialização. Eles **não são desinstalados**, e a desinstalação do Clipa restaura tudo;
+   - **Abrir o Clipa ao concluir**.
 
 O instalador não é assinado digitalmente; o Windows SmartScreen pode mostrar "O Windows protegeu o computador". Clique em **Mais informações → Executar assim mesmo**. A soma SHA-256 de cada arquivo está em `SHA256SUMS.txt`, na [página de versões](https://github.com/rubemalecks/clipa/releases/latest).
 
@@ -77,6 +88,7 @@ Prefere sem instalar? Baixe o [Clipa-portable.zip](https://github.com/rubemaleck
 |---|---|
 | Enter / Ctrl+C / duplo clique | Copiar para a área de transferência e fechar |
 | Ctrl+S | Salvar como PNG ou JPEG |
+| Ctrl+T | Copiar o texto da imagem (OCR) |
 | Ctrl+Z / Ctrl+Y | Desfazer / refazer |
 | Esc / botão direito | Cancelar (no texto, Esc conclui a digitação) |
 
@@ -110,8 +122,10 @@ Tamanho aproximado na qualidade Alta, 1080p a 30 fps: 30 a 120 MB por minuto qua
 
 ## Problemas com o Print Screen
 
-- Saia de outros capturadores (Lightshot, Flameshot, ShareX). O Clipa avisa ao iniciar se a tecla estiver ocupada.
-- Em Configurações → Acessibilidade → Teclado, desative "Usar a tecla Print Screen para abrir a captura de tela".
+- O jeito mais fácil: rode o instalador de novo com **Usar a tecla Print Screen para o Clipa** marcado.
+- Se a Ferramenta de Captura ainda abrir, saia e entre de novo no Windows, ou desative em Configurações → Acessibilidade → Teclado → "Usar a tecla Print Screen para abrir a captura de tela".
+- Se outro programa ainda pegar a tecla, saia dele (o Clipa avisa ao iniciar se a tecla estiver ocupada). O OneDrive e o Dropbox também podem usar o Print Screen quando a opção de salvar capturas está ligada neles.
+- O Ctrl+Shift+F9 e o clique no ícone da bandeja sempre abrem a captura.
 - Bandeja → Diagnóstico mostra monitores, DPI, estado dos atalhos e outros capturadores em execução.
 
 ## Compilar a partir do código

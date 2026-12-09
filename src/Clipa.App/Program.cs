@@ -87,6 +87,29 @@ namespace Clipa.App
                 return RunEncodeTest(encTest, GetOption(args, "--fps") == "60" ? 60 : 30);
             }
 
+            string ocrTest = GetOption(args, "--ocr-test");
+            if (ocrTest != null)
+            {
+                if (GetOption(args, "--ocr-scale") != null) Clipa.Windows.Ocr.OcrService.ForcedScale = double.Parse(GetOption(args, "--ocr-scale"), CultureInfo.InvariantCulture);
+                if (HasFlag(args, "--ocr-noinvert")) Clipa.Windows.Ocr.OcrService.NoInvert = true;
+                string outFile = GetOption(args, "--ocr-out") ?? Path.ChangeExtension(ocrTest, ".ocr.txt");
+                try
+                {
+                    using (var img = new Bitmap(ocrTest))
+                    {
+                        Clipa.Windows.Ocr.OcrText t = Clipa.Windows.Ocr.OcrService.Recognize(img);
+                        File.WriteAllText(outFile, string.Format("Idioma {0}, escala {1}, {2} linha(s), {3} ms\r\n---\r\n{4}",
+                            t.Language, t.Scale, t.Lines, t.ElapsedMs, t.Text), Encoding.UTF8);
+                    }
+                    return 0;
+                }
+                catch (Exception ex)
+                {
+                    File.WriteAllText(outFile, "FALHA: " + ex, Encoding.UTF8);
+                    return 1;
+                }
+            }
+
             string docsOut = GetOption(args, "--render-docs");
             if (docsOut != null) return DocsRenderer.Run(docsOut);
 

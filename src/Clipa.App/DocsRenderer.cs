@@ -70,7 +70,18 @@ namespace Clipa.App
                     SaveScaled(result, Path.Combine(dir, "resultado-anotado.png"), 1100);
                 frame.Dispose();
 
-                // 2) Gravação: tela ao vivo, moldura vermelha e barra de controle.
+                // 2) Texto da imagem (OCR) de um trecho da planilha fictícia.
+                using (var table = desktop.Clone(new Rectangle(395, 170, 820, 330), PixelFormat.Format32bppArgb))
+                using (var icon = new AppIcon(32))
+                using (var form = new OcrResultForm(icon.Icon))
+                {
+                    Clipa.Windows.Ocr.OcrText t = Clipa.Windows.Ocr.OcrService.Recognize(table);
+                    form.Size = new Size(720, 400);
+                    form.ShowResult(t.Text, string.Format("Texto copiado. {0} linha(s), idioma {1}.", t.Lines, t.Language), false);
+                    SaveForm(form, Path.Combine(dir, "texto-extraido.png"));
+                }
+
+                // 3) Gravação: tela ao vivo, moldura vermelha e barra de controle.
                 RenderRecording(desktop, Path.Combine(dir, "gravacao.png"));
             }
 

@@ -1,6 +1,6 @@
 # Status
 
-**Versão:** 0.3.0 (2026-12-08), primeira versão pública
+**Versão:** 0.4.0 (2026-12-08): OCR (D014) e opção de assumir o Print Screen no instalador (D015)
 
 ## Concluído
 

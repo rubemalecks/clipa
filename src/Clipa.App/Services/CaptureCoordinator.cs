@@ -46,6 +46,8 @@ namespace Clipa.App.Services
         public bool Success { get; set; }
         /// <summary>Somente para captura de região: como a sessão terminou.</summary>
         public SessionEndKind? RegionResult { get; set; }
+        /// <summary>Somente em "Copiar texto": recorte para o OCR (o receptor do evento é o dono).</summary>
+        public System.Drawing.Bitmap TextImage { get; set; }
         public string FilePath { get; set; }
         public string Error { get; set; }
         public int Width { get; set; }
@@ -110,6 +112,7 @@ namespace Clipa.App.Services
                     _session = null;
                     owned.Dispose();
                     outcome.RegionResult = e.Kind;
+                    outcome.TextImage = e.Image;
                     outcome.FilePath = e.FilePath;
                     if (e.Kind != SessionEndKind.Cancelled)
                     {

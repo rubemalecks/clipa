@@ -109,3 +109,22 @@ O usuário aprovou a versão e pediu instalador com início silencioso com o Win
 - **Não assinado:** sem certificado de assinatura de código; o SmartScreen pode avisar. Documentado no README.
 - **Versão:** 0.3.0 (primeira pública).
 
+## D014 — Copiar texto da imagem (OCR) (2026-12-08)
+
+- **Motor:** `Windows.Media.Ocr` (OCR do próprio Windows 10/11), offline, nos idiomas de OCR instalados; usa os idiomas do perfil do usuário e, na falta, o primeiro disponível.
+- **Compilação:** referências aos `.winmd` de `System32\WinMetadata` e às pontes `System.Runtime.dll`/`System.Runtime.WindowsRuntime.dll` do .NET Framework, sem SDK. Como o Windows não traz o `Windows.winmd` unificado, não se usa `AsBuffer`/`AsTask`: buffer via `CryptographicBuffer` e espera pelo evento `Completed`.
+- **Pré-processamento:** recorte original sem anotações, ampliado 2x (bicúbico), tons de cinza, invertido se o fundo for escuro.
+- **Pós-processamento:** trechos na mesma altura viram uma linha, com TAB entre colunas distantes (cola em planilhas); correção de dígitos confundidos só em palavras quase numéricas ("le2,7e" → "102,70") e "RS" → "R$" antes de números.
+- **Interface:** botão "Copiar texto" e Ctrl+T na barra de ações. O texto é copiado e aparece numa janela editável (copiar tudo/seleção).
+- **Limites:** letra de mão, texto muito pequeno/borrado e fontes com zero cortado (ex.: Consolas) podem sair com erros.
+
+## D015 — Instalador assume a tecla Print Screen (opcional) (2026-12-08)
+
+Pedido do usuário: no instalador, opção para o Print Screen abrir o Clipa "substituindo o programa atual". É uma alteração de configuração do Windows autorizada pelo usuário, feita só quando a opção está marcada.
+- Grava `HKCU\Control Panel\Keyboard\PrintScreenKeyForSnippingEnabled = 0` (sem administrador) e guarda o valor anterior.
+- Capturadores conhecidos (Lightshot, Greenshot, ShareX, Flameshot, PicPick, Snagit, Monosnap, Screenpresso, Gadwin) abertos são fechados; suas entradas em `HKCU\...\Run` e atalhos da pasta Inicializar são guardados e removidos. **Nada é desinstalado.**
+- O estado fica em `HKCU\Software\RBTech\Clipa\Setup` e os atalhos em `startup-backup` na pasta do Clipa; a desinstalação restaura tudo.
+- Não toca em OneDrive/Dropbox (podem usar Print Screen se o usuário ligou isso neles) nem em entradas de `HKLM` (exigiriam administrador).
+- A mudança do atalho do Windows pode exigir sair e entrar de novo na sessão.
+- **Versão:** 0.4.0.
+
